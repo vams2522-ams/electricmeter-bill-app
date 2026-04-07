@@ -1,0 +1,126 @@
+<!DOCTYPE html><html lang="my">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>မီတာခ App (Mobile UI)</title>
+<style>
+:root{
+  --bg:#eef2ff;--card:#ffffff;--text:#0f172a;--primary:#6366f1;--accent:#22c55e
+}
+.dark{
+  --bg:#020617;--card:#0b1220;--text:#e5e7eb
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Myanmar Text',sans-serif;transition:.3s}
+.container{max-width:420px;margin:auto;padding:12px}
+.card{background:var(--card);padding:16px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.1)}
+h2{text-align:center;margin:0 0 10px}
+input{width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #cbd5e1}
+button{width:100%;padding:12px;margin-top:10px;border:none;border-radius:12px;font-weight:bold}
+.btn-main{background:var(--primary);color:#fff}
+.btn-dark{background:#111827;color:#fff}
+.switch-wrap{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.switch{position:relative;width:60px;height:30px}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;border-radius:30px}
+.slider:before{position:absolute;content:"";height:24px;width:24px;left:3px;top:3px;background:white;border-radius:50%;transition:.3s}
+input:checked + .slider{background:var(--primary)}
+input:checked + .slider:before{transform:translateX(30px)}
+.bill{margin-top:12px;padding:12px;border-radius:12px;border:1px solid #cbd5e1;background:var(--card)}
+.row{display:flex;justify-content:space-between;margin:4px 0}
+.small{font-size:13px;color:#64748b}
+.error{color:red;font-size:13px}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:12px}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<h2>မီတာခ Calculator</h2>
+<button class="btn-dark" onclick="toggleDark()">🌙 Dark Mode</button><form id="form">
+<input id="name" placeholder="အမည်" required>
+<input id="date" placeholder="ရက်စွဲ (dd-mm-yyyy)" required>
+<input id="prev" type="number" placeholder="ရှေ့လယူနစ်" required>
+<input id="pres" type="number" placeholder="ယခုလယူနစ်" required><div class="switch-wrap">
+<span>🏠 အိမ်သုံး</span>
+<label class="switch">
+<input type="checkbox" id="toggle">
+<span class="slider"></span>
+</label>
+<span>🏭 စက်မှု</span>
+</div><div id="err" class="error"></div>
+<button class="btn-main" type="submit">တွက်ချက်ရန်</button>
+</form><div id="bill" class="bill" style="display:none"></div>
+</div>
+</div><script>
+document.addEventListener('DOMContentLoaded', function(){
+
+const HOME=[{f:1,t:50,r:50},{f:51,t:100,r:100},{f:101,t:200,r:150},{f:201,t:99999,r:300}];
+const IND=[{f:1,t:5000,r:250},{f:5001,t:20000,r:400},{f:20001,t:99999,r:500}];
+
+function parseDate(s){let m=s.split('-'); if(m.length!==3) return null; return new Date(`${m[2]}-${m[1]}-${m[0]}`)}
+function addDays(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x.toLocaleDateString('en-GB')}
+
+function compute(u,slab){
+ let total=0, html="";
+ for(let s of slab){
+  if(u<=0) break;
+  let cap=s.t-s.f+1;
+  let use=Math.min(u,cap);
+  let cost=use*s.r;
+  total+=cost;
+  html+=`<div class='row'><span>${s.f}-${s.f+use-1}</span><span>${cost} MMK</span></div>`;
+  u-=use;
+ }
+ return {html,total};
+}
+
+const form=document.getElementById('form');
+form.addEventListener('submit', function(e){
+ e.preventDefault();
+
+ const err=document.getElementById('err');
+ err.textContent="";
+
+ let nameVal=document.getElementById('name').value;
+ let dateStr=document.getElementById('date').value;
+ let prevVal=parseInt(document.getElementById('prev').value);
+ let presVal=parseInt(document.getElementById('pres').value);
+ let toggleVal=document.getElementById('toggle').checked;
+
+ if(presVal < prevVal){ err.textContent='ယူနစ်မှားနေသည်'; return; }
+
+ let dateObj=parseDate(dateStr);
+ if(!dateObj){ err.textContent='ရက်စွဲမှားနေသည်'; return; }
+
+ let unit=presVal-prevVal;
+ let slab=toggleVal?IND:HOME;
+ let typeText=toggleVal?'စက်မှု':'အိမ်သုံး';
+ let res=compute(unit,slab);
+ let grand=res.total+500;
+ let exp=addDays(dateObj,10);
+
+ const billDiv=document.getElementById('bill');
+
+ billDiv.innerHTML=`
+ <div><strong>${nameVal}</strong> <span class='badge'>${typeText}</span></div>
+ <div class='small'>ယူနစ်: ${unit}</div>
+ <div class='small'>Expired: ${exp}</div>
+ <hr>
+ ${res.html}
+ <hr>
+ <div class='row'><span>စုစုပေါင်း</span><span>${res.total} MMK</span></div>
+ <div class='row'><span>မီတာခ</span><span>500 MMK</span></div>
+ <div class='row'><strong>စုစုပေါင်းကျသင့်ငွေ</strong><strong>${grand} MMK</strong></div>
+ `;
+
+ billDiv.style.display='block';
+});
+
+function toggleDark(){
+ document.body.classList.toggle('dark');
+}
+
+});
+</script></body>
+</html>
